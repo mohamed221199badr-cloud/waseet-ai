@@ -89,7 +89,8 @@ def _queue(db: Session, chat_id: int, text: str) -> None:
     db.info.setdefault("order_notify", []).append((chat_id, text))
 
 
-def sheet_row(order: Order, lines: list[OrderLine], customer, by: str) -> dict:
+def sheet_row(order: Order, lines: list[OrderLine], customer, by: str,
+              cashier: str = "") -> dict:
     """One Google Sheet row per confirmed order (Cairo time, items on one line)."""
     notes = order.notes or ""
     delivery = notes.startswith("دليفري")
@@ -101,7 +102,23 @@ def sheet_row(order: Order, lines: list[OrderLine], customer, by: str) -> dict:
             "phone": (customer.phone or "") if customer is not None else "",
             "method": "دليفري" if delivery else "استلام",
             "address": notes.split(" - ", 1)[1] if delivery and " - " in notes else "",
-            "items": items, "total": _money(order.total), "by": by}
+            "items": items, "total": _money(order.total), "by": by, "cashier": cashier}
+
+
+AUTO_BY = "تلقائي"  # confirmer label of an auto-confirmed order (no person tapped)
+
+
+def _cashier_name(db: Session, order: Order) -> str:
+    """Auto-confirmed orders only: name of the cashier on shift for this order (manager override wins); "" when none.
+    Never raises: a lookup problem must not stop the order or its messages."""
+    try:
+        from app import shifts
+        from app.models import User
+        uid, _src = shifts.attribute(db, order.business_id, [order]).get(order.id, (None, None))
+        user = db.get(User, uid) if uid else None
+        return user.full_name if user is not None and user.full_name else ""
+    except Exception:
+        return ""
 
 
 def forward(db: Session, order: Order, customer, lines: list[OrderLine], by: str) -> None:
@@ -116,7 +133,9 @@ def forward(db: Session, order: Order, customer, lines: list[OrderLine], by: str
     for cid in settings.accounts_telegram_chats or owners:
         _queue(db, cid, accounts_text(order, lines, customer, by))
     if sheet_log.enabled():
-        db.info.setdefault("order_sheet", []).append(sheet_row(order, lines, customer, by))
+        db.info.setdefault("order_sheet", []).append(
+            sheet_row(order, lines, customer, by,
+                      _cashier_name(db, order) if by == AUTO_BY else by))
 
 
 def handle(db: Session, link: TelegramLink | None, chat_id: int,

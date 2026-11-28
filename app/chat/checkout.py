@@ -338,7 +338,7 @@ def _finalize(db: Session, link: TelegramLink, session, ui: dict,
                           buttons=not auto)
     if auto:
         cashier_actions.forward(db, order, customer,
-                                cashier_actions._lines(db, order), "تلقائي")
+                                cashier_actions._lines(db, order), cashier_actions.AUTO_BY)
     legacy._clear(db, session)  # spec: clear the session draft on final confirm
     return _spec((MSG_DONE_CONFIRMED if auto else MSG_DONE).format(oid=str(order.id)[:8]),
                  rows=[[("✅ تمام، خلصت", callbacks.build("done"))],
