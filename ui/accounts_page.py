@@ -107,6 +107,6 @@ def _staff_section(s, day: str) -> None:
             if c2.button("إنهاء الوردية", key=f"end-{sh['id']}"):
                 try:
                     client().end_shift(sh["id"])
-                    st.rerun(scope="fragment")
+                    st.rerun()
                 except api_client.ApiError as exc:
                     show_error(exc)
