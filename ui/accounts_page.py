@@ -6,8 +6,18 @@ from ui import charts
 from ui.common import DAY_AR, client, day_picker, money
 
 
+REFRESH_SECONDS = 30
+
+
 def accounts_page() -> None:
     st.title("الحسابات")
+    _live_accounts()
+
+
+@st.fragment(run_every=REFRESH_SECONDS)
+def _live_accounts() -> None:
+    """Re-reads the summary every REFRESH_SECONDS so the numbers and charts follow new orders
+    without a manual reload (same pattern as the Orders page)."""
     day = day_picker("acc-day")
     s = client().board_summary(day)
     st.subheader(f"ملخص {DAY_AR[day]} (الطلبات المتأكدة بس)")
