@@ -1,7 +1,7 @@
 // Waseet: append each confirmed order to this Sheet. Paste in Extensions > Apps Script.
 // Set the script property TOKEN (Project Settings > Script properties) to the shared secret.
 const HEADERS = ['التاريخ', 'رقم الطلب', 'العميل', 'التليفون', 'الطريقة', 'العنوان',
-                 'الأصناف', 'الإجمالي', 'أكده'];
+                 'الأصناف', 'الإجمالي', 'أكده', 'الكاشير'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -18,7 +18,7 @@ function doPost(e) {
       ? sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues().flat() : [];
     if (ids.indexOf(r.order_id) === -1) {       // retry-safe: one row per order
       sh.appendRow([r.time, r.order_id, r.customer, r.phone, r.method, r.address,
-                    r.items, r.total, r.by]);
+                    r.items, r.total, r.by, r.cashier || '']);
     }
     return out({ok: true});
   } finally {

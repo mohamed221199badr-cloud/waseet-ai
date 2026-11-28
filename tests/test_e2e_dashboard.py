@@ -194,3 +194,4 @@ def test_sheet_row_is_produced_for_a_bot_order(db_session, linked, menu, people,
     assert len(rows) == 1 and rows[0]
     assert rows[0]["order_id"] == str(db_session.scalar(select(Order.id)))[:8]
     assert rows[0]["total"] == "450.00"
+    assert "cashier" in rows[0]
