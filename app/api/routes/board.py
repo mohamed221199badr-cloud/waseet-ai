@@ -170,7 +170,13 @@ def board_summary(
     by_method = {"pickup": {"orders": 0, "total": Decimal(0)},
                  "delivery": {"orders": 0, "total": Decimal(0)}}
     items: dict[str, dict] = {}
+    hours: dict[int, dict] = {}
     for o in orders:
+        h = hours.setdefault(_local(o.created_at).hour,
+                             {"hour": _local(o.created_at).hour, "orders": 0,
+                              "revenue": Decimal(0)})
+        h["orders"] += 1
+        h["revenue"] += o.total
         m = _method(o.notes)[0]
         by_method[m]["orders"] += 1
         by_method[m]["total"] += o.total
@@ -188,6 +194,9 @@ def board_summary(
                       for k, v in by_method.items()},
         "top_items": [{"item": r["item"], "qty": _num(r["qty"]), "total": _num(r["total"])}
                       for r in top],
+        # confirmed orders per Cairo clock hour (only hours that had orders), for the charts
+        "by_hour": [{"hour": h["hour"], "orders": h["orders"], "revenue": _num(h["revenue"])}
+                    for h in sorted(hours.values(), key=lambda r: r["hour"])],
     }
 
 

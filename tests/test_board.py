@@ -104,3 +104,12 @@ def test_telegram_links_expose_owner_flag(client, db_session, linked, menu):  # 
 @pytest.mark.parametrize("path", ["/orders", "/summary", "/customers"])
 def test_board_requires_login(client, path):
     assert client.get(B + path).status_code == 401
+
+
+def test_summary_has_by_hour_for_the_charts(client, db_session, linked, menu):  # noqa: F811
+    _order(db_session, menu)
+    s = client.get(f"{B}/summary", headers=auth_headers(linked["ids"]["a"])).json()
+    assert len(s["by_hour"]) == 1
+    row = s["by_hour"][0]
+    assert 0 <= row["hour"] <= 23 and row["orders"] == s["orders"] == 1
+    assert row["revenue"] == s["revenue"]

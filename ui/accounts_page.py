@@ -2,6 +2,7 @@
 
 import streamlit as st
 
+from ui import charts
 from ui.common import DAY_AR, client, day_picker, money
 
 
@@ -16,6 +17,8 @@ def accounts_page() -> None:
     c.metric("متوسط الطلب (ج)", money(s["average"]))
     if s["pending"]:
         st.warning(f"في {s['pending']} طلب مستني الكاشير ومش محسوب.")
+    if s["orders"]:
+        _charts(s)
     st.subheader("استلام ودليفري")
     st.table([{"النوع": "استلام من المحل", "الطلبات": s["by_method"]["pickup"]["orders"],
                "الإجمالي (ج)": money(s["by_method"]["pickup"]["total"])},
@@ -27,3 +30,24 @@ def accounts_page() -> None:
                   for r in s["top_items"]])
     else:
         st.info("مفيش مبيعات في الفترة دي.")
+
+
+def _charts(s) -> None:
+    """Three charts from the summary numbers: peak hours, top items, pickup vs delivery."""
+    # the page is right-to-left; Vega-Lite lays out its axes and legend left-to-right
+    st.markdown("<style>[data-testid='stVegaLiteChart'] {direction: ltr;}</style>",
+                unsafe_allow_html=True)
+    by_hour = s.get("by_hour") or []
+    if by_hour:
+        st.subheader("المبيعات على مدار اليوم (ساعات الذروة بالأحمر)")
+        st.altair_chart(charts.hour_chart(by_hour), use_container_width=True, theme=None)
+    left, right = st.columns(2)
+    with left:
+        st.subheader("أعلى الأصناف مبيعاً")
+        if s["top_items"]:
+            st.altair_chart(charts.items_chart(s["top_items"]), use_container_width=True,
+                            theme=None)
+    with right:
+        st.subheader("استلام مقابل دليفري")
+        st.altair_chart(charts.method_chart(s["by_method"]), use_container_width=True,
+                        theme=None)
