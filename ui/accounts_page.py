@@ -37,7 +37,7 @@ LTR_CSS = ("<style>[data-testid='stVegaLiteChart'] {direction: ltr;}</style>")
 
 
 def _hours_section(s) -> None:
-    """Sales by hour: the chart with its hourly table beside it."""
+    """Sales by hour: the chart with its hourly table under it."""
     # the page is right-to-left; Vega-Lite lays out its axes and legend left-to-right
     st.markdown(LTR_CSS, unsafe_allow_html=True)
     st.subheader("المبيعات على مدار اليوم (ساعات الذروة بالأحمر)")
@@ -45,42 +45,33 @@ def _hours_section(s) -> None:
     if not by_hour:
         st.info("مفيش مبيعات في الفترة دي.")
         return
-    chart, table = st.columns([3, 2])
-    with chart:
-        st.altair_chart(charts.hour_chart(by_hour), use_container_width=True, theme=None)
-    with table:
-        st.table([{"الساعة": f"{h['hour']:02d}:00", "الطلبات": h["orders"],
-                   "المبيعات (ج)": money(h["revenue"])} for h in by_hour])
+    st.altair_chart(charts.hour_chart(by_hour), use_container_width=True, theme=None)
+    st.table([{"الساعة": f"{h['hour']:02d}:00", "الطلبات": h["orders"],
+               "المبيعات (ج)": money(h["revenue"])} for h in by_hour])
 
 
 def _methods_section(s) -> None:
-    """Pickup vs delivery: the chart with its table beside it."""
+    """Pickup vs delivery: the chart with its table under it."""
     st.subheader("استلام مقابل دليفري")
-    chart, table = st.columns([3, 2])
-    with chart:
-        if s["orders"]:
-            st.altair_chart(charts.method_chart(s["by_method"]), use_container_width=True,
-                            theme=None)
-    with table:
-        st.table([{"النوع": "استلام من المحل", "الطلبات": s["by_method"]["pickup"]["orders"],
-                   "الإجمالي (ج)": money(s["by_method"]["pickup"]["total"])},
-                  {"النوع": "دليفري", "الطلبات": s["by_method"]["delivery"]["orders"],
-                   "الإجمالي (ج)": money(s["by_method"]["delivery"]["total"])}])
+    if s["orders"]:
+        st.altair_chart(charts.method_chart(s["by_method"]), use_container_width=True,
+                        theme=None)
+    st.table([{"النوع": "استلام من المحل", "الطلبات": s["by_method"]["pickup"]["orders"],
+               "الإجمالي (ج)": money(s["by_method"]["pickup"]["total"])},
+              {"النوع": "دليفري", "الطلبات": s["by_method"]["delivery"]["orders"],
+               "الإجمالي (ج)": money(s["by_method"]["delivery"]["total"])}])
 
 
 def _items_section(s) -> None:
-    """Top items: the chart with its table beside it."""
+    """Top items: the chart with its table under it."""
     st.subheader("أكتر الأصناف مبيعاً")
     if not s["top_items"]:
         st.info("مفيش مبيعات في الفترة دي.")
         return
-    chart, table = st.columns([3, 2])
-    with chart:
-        st.altair_chart(charts.items_chart(s["top_items"]), use_container_width=True,
-                        theme=None)
-    with table:
-        st.table([{"الصنف": r["item"], "الكمية": r["qty"], "الإجمالي (ج)": money(r["total"])}
-                  for r in s["top_items"]])
+    st.altair_chart(charts.items_chart(s["top_items"]), use_container_width=True,
+                    theme=None)
+    st.table([{"الصنف": r["item"], "الكمية": r["qty"], "الإجمالي (ج)": money(r["total"])}
+              for r in s["top_items"]])
 
 
 MANAGER_ROLES = ("owner", "manager")
@@ -90,6 +81,9 @@ def _staff_section(s, day: str) -> None:
     """Who was on shift for each order. A cashier's shift runs from their login to their
     logout; the manager can close a forgotten shift here."""
     st.subheader("العمال اللي استلموا الطلبات")
+    if s.get("by_cashier"):
+        st.altair_chart(charts.cashier_chart(s["by_cashier"]), use_container_width=True,
+                        theme=None)
     rows = [{"الكاشير": r["name"], "الطلبات": r["orders"], "الإجمالي (ج)": money(r["total"])}
             for r in s.get("by_cashier", [])]
     ns = s.get("no_shift") or {"orders": 0, "total": "0"}

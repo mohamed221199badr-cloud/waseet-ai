@@ -83,3 +83,17 @@ def method_chart(by_method: dict) -> alt.Chart:
                                         range=[GREEN, RED])),
         tooltip=["النوع", "الإجمالي", "الطلبات"])
     return _style(c, 260)
+
+
+def cashier_frame(rows: list[dict]) -> pd.DataFrame:
+    return pd.DataFrame([{"الكاشير": r["name"], "المبيعات": float(r["total"]),
+                          "الطلبات": r["orders"]} for r in rows])
+
+
+def cashier_chart(rows: list[dict]) -> alt.Chart:
+    df = cashier_frame(rows)
+    c = alt.Chart(df).mark_bar(cornerRadiusEnd=6, color=GREEN).encode(
+        y=alt.Y("الكاشير:N", sort="-x", title=None, axis=alt.Axis(labelLimit=220)),
+        x=alt.X("المبيعات:Q", title="المبيعات (ج)"),
+        tooltip=["الكاشير", "المبيعات", "الطلبات"])
+    return _style(c, max(100, 44 * len(df)))
