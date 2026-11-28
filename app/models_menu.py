@@ -64,6 +64,10 @@ class MenuItem(Base):
     description: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # owner-uploaded item photo (Telegram file_id, m014); used by the item-photos phase
     photo_file_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # dashboard-only display fields (m015): an emoji and a photo link. Nothing is stored
+    # here but text; the bot does not read them.
+    emoji: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    photo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     sort_order: Mapped[int] = mapped_column(default=0)
     is_available: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

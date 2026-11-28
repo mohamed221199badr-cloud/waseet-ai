@@ -103,6 +103,9 @@ class ApiClient:
 
     def create_menu_item(self, body: dict): return self._req("POST", "/menu/items", json=body)
 
+    def update_item(self, item_id, **changes):
+        return self._req("PATCH", f"/menu/items/{item_id}", json=changes)
+
     def set_availability(self, item_id, is_available: bool):
         return self._req("POST", f"/menu/items/{item_id}/availability",
                          json={"is_available": is_available})

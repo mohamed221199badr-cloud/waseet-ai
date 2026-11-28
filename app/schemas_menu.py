@@ -4,7 +4,7 @@ import uuid
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class CategoryCreate(BaseModel):
@@ -37,6 +37,13 @@ class VariantRead(BaseModel):
     sort_order: int
 
 
+def _check_photo_url(v: str | None) -> str | None:
+    v = (v or "").strip() or None
+    if v is not None and not v.lower().startswith(("http://", "https://")):
+        raise ValueError("photo_url must start with http:// or https://")
+    return v
+
+
 class ItemCreate(BaseModel):
     category: str = Field(min_length=1, max_length=200)
     name: str = Field(min_length=1, max_length=300)
@@ -45,9 +52,16 @@ class ItemCreate(BaseModel):
     unit_label: str | None = Field(default=None, max_length=30)
     min_quantity: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=3)
     description: str | None = Field(default=None, max_length=500)
+    emoji: str | None = Field(default=None, max_length=16)
+    photo_url: str | None = Field(default=None, max_length=500)
     sort_order: int = 0
     variants: list[VariantIn] = Field(min_length=1)
     aliases: list[str] = []
+
+    @field_validator("photo_url")
+    @classmethod
+    def _photo_url_is_a_link(cls, v):
+        return _check_photo_url(v)
 
     @model_validator(mode="after")
     def _weight_needs_a_unit_label(self):
@@ -64,7 +78,14 @@ class ItemUpdate(BaseModel):
     unit_label: str | None = Field(default=None, max_length=30)
     min_quantity: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=3)
     description: str | None = Field(default=None, max_length=500)
+    emoji: str | None = Field(default=None, max_length=16)
+    photo_url: str | None = Field(default=None, max_length=500)
     sort_order: int | None = None
+
+    @field_validator("photo_url")
+    @classmethod
+    def _photo_url_is_a_link(cls, v):
+        return _check_photo_url(v)
 
 
 class ItemRead(BaseModel):
@@ -78,6 +99,8 @@ class ItemRead(BaseModel):
     unit_label: str | None
     min_quantity: Decimal | None
     description: str | None
+    emoji: str | None = None
+    photo_url: str | None = None
     sort_order: int
     is_available: bool
     variants: list[VariantRead]
