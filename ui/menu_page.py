@@ -2,6 +2,9 @@
 with a back button, a new-item form, and CSV import. The Telegram bot reads this menu
 directly; this screen only calls the same menu API as before."""
 
+from html import escape
+from urllib.parse import quote
+
 import streamlit as st
 
 from ui import menu_style as ms
@@ -9,12 +12,14 @@ from ui import menu_style as ms
 COLS = 3
 CARD_CSS = """<style>
 [data-testid='stVerticalBlockBorderWrapper'] {border-radius: 16px;}
-.mcard-emoji {font-size: 54px; text-align: center; height: 150px; display: flex;
-  align-items: center; justify-content: center; background: #F4F6F9; border-radius: 12px;}
-[data-testid='stImage'] img {height: 150px; object-fit: cover; border-radius: 12px;}
-.mcard-name {font-weight: 700; font-size: 17px; text-align: center;}
-.mcard-price {color: #1B7F5C; font-weight: 600; text-align: center;}
-.mcard-off {color: #D1495B; font-weight: 600; text-align: center;}
+.mtile {width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden;
+  background: #F4F6F9 center / cover no-repeat; display: flex; align-items: center;
+  justify-content: center; font-size: 56px; margin-bottom: 8px;}
+.mtile.off {filter: grayscale(0.7); opacity: 0.6;}
+.mcard-name {font-weight: 700; font-size: 17px; text-align: center; min-height: 2.7em;
+  display: flex; align-items: center; justify-content: center; line-height: 1.35;}
+.mcard-price {color: #1B7F5C; font-weight: 600; text-align: center; min-height: 1.6em;}
+.mcard-off {color: #D1495B; font-weight: 600; text-align: center; min-height: 1.6em;}
 .mhead {font-size: 22px; font-weight: 700; margin: 18px 0 4px;}
 </style>"""
 
@@ -48,12 +53,15 @@ def _back(label: str = "🔙 رجوع للمنيو") -> None:
 
 
 def _thumb(item: dict) -> None:
-    """Photo when the item has a link, otherwise the emoji (item's own or its category's)."""
+    """A fixed 4:3 tile for every item: the photo (cropped to fill) when the item has a link,
+    otherwise the emoji (item's own or its category's) on a plain tile of the same size."""
+    off = "" if item["is_available"] else " off"
     if item.get("photo_url"):
-        st.image(item["photo_url"], use_container_width=True)
+        url = quote(item["photo_url"], safe=":/?&=%#~@+,;")
+        html = f"<div class='mtile{off}' style=\"background-image:url('{url}')\"></div>"
     else:
-        st.markdown(f"<div class='mcard-emoji'>{ms.item_emoji(item)}</div>",
-                    unsafe_allow_html=True)
+        html = f"<div class='mtile{off}'>{escape(ms.item_emoji(item))}</div>"
+    st.markdown(html, unsafe_allow_html=True)
 
 
 def _list_view(api) -> None:
@@ -85,7 +93,7 @@ def _list_view(api) -> None:
             for col, item in zip(cols, group[start:start + COLS]):
                 with col, st.container(border=True):
                     _thumb(item)
-                    st.markdown(f"<div class='mcard-name'>{item['name']}</div>",
+                    st.markdown(f"<div class='mcard-name'>{escape(item['name'])}</div>",
                                 unsafe_allow_html=True)
                     if item["is_available"]:
                         st.markdown(f"<div class='mcard-price'>{ms.price_text(item)}</div>",
