@@ -64,6 +64,7 @@ def _live_orders() -> None:
             if o["method"] == "delivery" and o["address"]:
                 st.write(f"📍 {o['address']}")
             lines_table(o)
+            _cashier_line(api, o)
             if o.get("total") is not None:
                 st.write(f"**إجمالي الطلب: {money(o['total'])} ج**")
             if o.get("rejection_reason"):
@@ -84,3 +85,27 @@ def _act(fn, *args) -> None:
         st.rerun()
     except api_client.ApiError as exc:
         show_error(exc)
+
+
+def _cashier_line(api, o) -> None:
+    """Who was on shift for this order; the manager can change it (e.g. someone was absent)."""
+    if o.get("total") is None:  # kitchen view: no money and no staff details
+        return
+    who = o.get("cashier_name")
+    manual = " (اتعدّل من المدير)" if o.get("cashier_source") == "manual" else ""
+    st.write(f"🧑‍💼 الكاشير: {who + manual if who else 'بدون وردية'}")
+    if st.session_state.get("me", {}).get("role") not in ("owner", "manager"):
+        return
+    with st.popover("تغيير الكاشير"):
+        try:
+            cashiers = api.board_cashiers()
+        except api_client.ApiError as exc:
+            show_error(exc)
+            return
+        names = {c["name"]: c["id"] for c in cashiers}
+        pick = st.selectbox("الكاشير", list(names), key=f"cs-{o['id']}")
+        if st.button("حفظ", key=f"cs-save-{o['id']}") and pick:
+            _act(api.set_order_cashier, o["id"], names[pick])
+        if o.get("cashier_source") == "manual" and st.button(
+                "رجّعه للكاشير بتاع الوردية", key=f"cs-clr-{o['id']}"):
+            _act(api.clear_order_cashier, o["id"])

@@ -89,6 +89,7 @@ def main() -> None:
     else:
         page = st.sidebar.radio("الصفحة", allowed)
     if st.sidebar.button("خروج"):
+        client().logout()  # ends the server session, which also closes a cashier's shift
         st.session_state.clear()
         st.rerun()
     if page is None:

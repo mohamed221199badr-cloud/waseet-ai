@@ -21,7 +21,11 @@ class Fake:
                 "by_method": {"pickup": {"orders": n, "total": str(100 * n)},
                               "delivery": {"orders": 0, "total": "0"}},
                 "top_items": [{"item": "x", "qty": "1", "total": "100"}],
-                "by_hour": [{"hour": 12, "orders": n, "revenue": str(100 * n)}]}
+                "by_hour": [{"hour": 12, "orders": n, "revenue": str(100 * n)}],
+                "by_cashier": [], "no_shift": {"orders": 0, "total": "0"}}
+
+    def board_shifts(self, day):
+        return []
 
 st.session_state.api = Fake()   # ui.common.client() returns this; no module is patched
 accounts_page.accounts_page()

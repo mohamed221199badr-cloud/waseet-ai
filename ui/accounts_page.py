@@ -2,8 +2,8 @@
 
 import streamlit as st
 
-from ui import charts
-from ui.common import DAY_AR, client, day_picker, money
+from ui import api_client, charts
+from ui.common import DAY_AR, client, day_picker, money, show_error
 
 
 REFRESH_SECONDS = 30
@@ -34,6 +34,7 @@ def _live_accounts() -> None:
                "الإجمالي (ج)": money(s["by_method"]["pickup"]["total"])},
               {"النوع": "دليفري", "الطلبات": s["by_method"]["delivery"]["orders"],
                "الإجمالي (ج)": money(s["by_method"]["delivery"]["total"])}])
+    _staff_section(s, day)
     st.subheader("أكتر الأصناف مبيعاً")
     if s["top_items"]:
         st.table([{"الصنف": r["item"], "الكمية": r["qty"], "الإجمالي (ج)": money(r["total"])}
@@ -61,3 +62,38 @@ def _charts(s) -> None:
         st.subheader("استلام مقابل دليفري")
         st.altair_chart(charts.method_chart(s["by_method"]), use_container_width=True,
                         theme=None)
+
+
+MANAGER_ROLES = ("owner", "manager")
+
+
+def _staff_section(s, day: str) -> None:
+    """Who was on shift for each order. A cashier's shift runs from their login to their
+    logout; the manager can close a forgotten shift here."""
+    st.subheader("العمال اللي استلموا الطلبات")
+    rows = [{"الكاشير": r["name"], "الطلبات": r["orders"], "الإجمالي (ج)": money(r["total"])}
+            for r in s.get("by_cashier", [])]
+    ns = s.get("no_shift") or {"orders": 0, "total": "0"}
+    if ns["orders"]:
+        rows.append({"الكاشير": "بدون وردية", "الطلبات": ns["orders"],
+                     "الإجمالي (ج)": money(ns["total"])})
+    if rows:
+        st.table(rows)
+    else:
+        st.info("مفيش طلبات متأكدة في الفترة دي.")
+    shifts = client().board_shifts(day)
+    if not shifts:
+        return
+    st.markdown("**الورديات**")
+    is_manager = st.session_state.get("me", {}).get("role") in MANAGER_ROLES
+    for sh in shifts:
+        c1, c2 = st.columns([4, 1])
+        end = f"لحد {sh['ended_at'][11:]}" if sh["ended_at"] else "شغّالة دلوقتي 🟢"
+        c1.write(f"{sh['cashier_name']}: من {sh['started_at'][11:]} {end}")
+        if sh["open"] and is_manager:
+            if c2.button("إنهاء الوردية", key=f"end-{sh['id']}"):
+                try:
+                    client().end_shift(sh["id"])
+                    st.rerun(scope="fragment")
+                except api_client.ApiError as exc:
+                    show_error(exc)
