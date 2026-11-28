@@ -47,33 +47,24 @@ _JS = """
 <script>
 const COUNT = __COUNT__;
 let P = window; try { P = window.parent; void P.document; } catch (e) { P = window; }
-// The siren logic is installed into the parent page once, so it keeps running when
+// The beep logic is installed into the parent page once, so it keeps running when
 // Streamlit replaces this small iframe on every refresh.
-if (!P.__waseetAlert || P.__waseetAlert.v !== 2) {
+if (!P.__waseetAlert || P.__waseetAlert.v !== 3) {
   if (P.__waseetAlert && P.__waseetAlert.timer) P.clearInterval(P.__waseetAlert.timer);
   const sc = P.document.createElement('script');
   sc.textContent = `(function(){
-    const S = window.__waseetAlert = {v: 2, on: false, n: 0, ctx: null, timer: null, title: document.title};
+    const S = window.__waseetAlert = {v: 3, on: false, n: 0, ctx: null, timer: null, title: document.title};
     S.beep = function() {
       try {
         const c = S.ctx, t0 = c.currentTime;
-        const master = c.createGain(); master.gain.value = 2.5;
-        const comp = c.createDynamicsCompressor();
-        comp.threshold.value = -40; comp.knee.value = 0; comp.ratio.value = 20;
-        comp.attack.value = 0.001; comp.release.value = 0.05;
-        master.connect(comp); comp.connect(c.destination);
-        for (let i = 0; i < 4; i++) {
-          const s0 = t0 + i * 0.4;
-          [['square', 1], ['sawtooth', 2]].forEach(function(x) {
-            const o = c.createOscillator(), g = c.createGain();
-            o.type = x[0];
-            o.frequency.setValueAtTime(700 * x[1], s0);
-            o.frequency.linearRampToValueAtTime(1500 * x[1], s0 + 0.36);
-            g.gain.value = 1.0;
-            o.connect(g); g.connect(master);
-            o.start(s0); o.stop(s0 + 0.38);
-          });
-        }
+        [880, 660, 880, 660].forEach(function(f, i) {
+          const o = c.createOscillator(), g = c.createGain();
+          o.type = 'square'; o.frequency.value = f;
+          g.gain.setValueAtTime(0.9, t0 + i * 0.22);
+          g.gain.setValueAtTime(0, t0 + i * 0.22 + 0.18);
+          o.connect(g); g.connect(c.destination);
+          o.start(t0 + i * 0.22); o.stop(t0 + i * 0.22 + 0.2);
+        });
       } catch (e) {}
     };
     S.tick = function() {
