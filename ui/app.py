@@ -25,6 +25,19 @@ from ui.common import client, show_error  # noqa: E402
 
 st.set_page_config(page_title="وسيط AI", page_icon="📦", layout="wide",
                    initial_sidebar_state="expanded")
+# Cairo for all dashboard text. Icon glyph spans (Material Symbols) are left alone so icons keep rendering.
+CAIRO_CSS = (
+    "<style>@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap');"
+    "html, body, .stApp, .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,"
+    " .stApp label, .stApp li, .stApp a, .stApp button, .stApp input, .stApp textarea, .stApp select,"
+    " .stApp th, .stApp td, .stApp caption, [data-testid='stMarkdownContainer'], [data-baseweb],"
+    " [data-testid='stSidebar'] *:not([data-testid='stIconMaterial']):not([class*='material']) "
+    "{font-family: 'Cairo', sans-serif;}"
+    "[data-testid='stIconMaterial'], .material-icons, [class*='material-symbols']"
+    " {font-family: 'Material Symbols Rounded', 'Material Icons' !important;}"
+    "</style>"
+)
+st.markdown(CAIRO_CSS, unsafe_allow_html=True)
 st.markdown("<style>[data-testid='stMainBlockContainer'], [data-testid='stSidebarContent'],"
             " [data-testid='stSidebarHeader'] {direction: rtl;}"
             "[data-testid='stAppDeployButton'] {display: none;}"
