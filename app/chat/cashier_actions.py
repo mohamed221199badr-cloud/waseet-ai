@@ -108,9 +108,26 @@ def sheet_row(order: Order, lines: list[OrderLine], customer, by: str,
 AUTO_BY = "تلقائي"  # confirmer label of an auto-confirmed order (no person tapped)
 
 
+def _account_name(db: Session, order: Order, chat_id: int | None) -> str:
+    """Dashboard account name of the staff user whose Telegram DM chat is `chat_id`; "" if
+    unmapped. Never raises."""
+    try:
+        if chat_id is None:
+            return ""
+        from app.models import User
+        from app.models_roles import StaffChannel
+        ch = db.scalar(select(StaffChannel).where(
+            StaffChannel.business_id == order.business_id, StaffChannel.channel == "telegram",
+            StaffChannel.user_id.is_not(None), StaffChannel.address == str(chat_id)))
+        user = db.get(User, ch.user_id) if ch is not None else None
+        return user.full_name if user is not None and user.full_name else ""
+    except Exception:
+        return ""
+
+
 def _cashier_name(db: Session, order: Order) -> str:
-    """Auto-confirmed orders only: name of the cashier on shift for this order (manager override wins); "" when none.
-    Never raises: a lookup problem must not stop the order or its messages."""
+    """Auto-confirmed orders only: name of the cashier on shift for this order
+    (manager override wins); "" when none. Never raises."""
     try:
         from app import shifts
         from app.models import User
@@ -121,7 +138,17 @@ def _cashier_name(db: Session, order: Order) -> str:
         return ""
 
 
-def forward(db: Session, order: Order, customer, lines: list[OrderLine], by: str) -> None:
+def cashier_label(db: Session, order: Order, by: str, chat_id: int | None = None) -> str:
+    """Sheet value: "<Telegram first name> / <dashboard account name>"; one of them alone
+    when the other is missing or identical. Auto-confirmed: the cashier on shift."""
+    if by == AUTO_BY:
+        return _cashier_name(db, order)
+    acct = _account_name(db, order, chat_id)
+    return by if not acct or acct == by else f"{by} / {acct}"
+
+
+def forward(db: Session, order: Order, customer, lines: list[OrderLine], by: str,
+            chat_id: int | None = None) -> None:
     """Queue the kitchen (items only) and accounts (totals) messages of a confirmed order.
     Env lists when set, otherwise the owner chats (one person plays every role for now);
     two clearly labelled messages so the roles stay distinguishable."""
@@ -134,8 +161,7 @@ def forward(db: Session, order: Order, customer, lines: list[OrderLine], by: str
         _queue(db, cid, accounts_text(order, lines, customer, by))
     if sheet_log.enabled():
         db.info.setdefault("order_sheet", []).append(
-            sheet_row(order, lines, customer, by,
-                      _cashier_name(db, order) if by == AUTO_BY else by))
+            sheet_row(order, lines, customer, by, cashier_label(db, order, by, chat_id)))
 
 
 def handle(db: Session, link: TelegramLink | None, chat_id: int,
@@ -171,7 +197,7 @@ def handle(db: Session, link: TelegramLink | None, chat_id: int,
         lines = _lines(db, order)
         if cust_link is not None:
             _queue(db, cust_link.chat_id, MSG_CUSTOMER_OK.format(oid=oid))
-        forward(db, order, customer, lines, by)
+        forward(db, order, customer, lines, by, chat_id)
         return f"✅ اتأكد الطلب {oid} بواسطة {by}", None, True
     # orr: reject with a reason code
     code = parsed.args[1]
