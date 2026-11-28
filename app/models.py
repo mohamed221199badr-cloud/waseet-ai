@@ -127,4 +127,4 @@ class AuditEvent(Base):
 
 
 # Milestone 2+ tables (registered on the same Base)
-from app import models_menu, models_orders, models_roles  # noqa: E402,F401
+from app import models_menu, models_orders, models_roles, models_shifts  # noqa: E402,F401

@@ -80,6 +80,26 @@ class ApiClient:
         self.refresh_token = data.get("refresh_token")
 
     def me(self): return self._req("GET", "/auth/me")
+
+    def logout(self) -> None:
+        """End the server-side session (this also closes a cashier's shift). Best effort:
+        the local sign-out must work even when the server is unreachable."""
+        if self.refresh_token:
+            try:
+                self._req("POST", "/auth/logout", json={"refresh_token": self.refresh_token})
+            except ApiError:
+                pass
+        self.token = self.refresh_token = None
+
+    def board_shifts(self, day: str = "today"): return self._req("GET", f"/board/shifts?day={day}")
+    def end_shift(self, shift_id): return self._req("POST", f"/board/shifts/{shift_id}/end")
+    def board_cashiers(self): return self._req("GET", "/board/cashiers")
+
+    def set_order_cashier(self, order_id, user_id):
+        return self._req("PUT", f"/board/orders/{order_id}/cashier", json={"user_id": user_id})
+
+    def clear_order_cashier(self, order_id):
+        return self._req("DELETE", f"/board/orders/{order_id}/cashier")
     # dashboard v2: the orders the Telegram bot creates
     def board_orders(self, day: str = "today", status: str | None = None):
         params = {"day": day, **({"status": status} if status else {})}
@@ -102,6 +122,9 @@ class ApiClient:
     def menu_items(self): return self._req("GET", "/menu/items")
 
     def create_menu_item(self, body: dict): return self._req("POST", "/menu/items", json=body)
+
+    def update_item(self, item_id, **changes):
+        return self._req("PATCH", f"/menu/items/{item_id}", json=changes)
 
     def set_availability(self, item_id, is_available: bool):
         return self._req("POST", f"/menu/items/{item_id}/availability",

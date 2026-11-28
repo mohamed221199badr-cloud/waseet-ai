@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.auth import create_access_token, hash_password, verify_password
 from app.config import settings
 from app.models import Business, User
+from app import shifts
 from app.models_roles import LoginAttempt, UserSession
 
 PRUNE_OLDER_THAN = timedelta(hours=24)
@@ -132,6 +133,7 @@ def login(
             ip=ip, user_agent=(user_agent or "")[:300] or None,
         )
     )
+    shifts.open_shift(db, user)  # cashier login starts a shift (no-op for other roles)
     db.commit()
     return user, access_token, ttl, refresh_token
 
@@ -191,6 +193,8 @@ def logout(db: Session, *, token: str) -> None:
     )
     if row is not None and row.revoked_at is None:
         row.revoked_at = _now()
+    if row is not None:
+        shifts.end_open_shifts(db, row.business_id, row.user_id, reason="logout")
     db.commit()
 
 
