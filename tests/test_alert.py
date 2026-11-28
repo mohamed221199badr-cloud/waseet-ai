@@ -36,12 +36,13 @@ def test_no_orders_no_ring():
     assert alert.ringing([], now=NOW) == []
 
 
-def test_script_carries_count_siren_and_repeat_interval():
+def test_script_carries_count_beep_and_repeat_interval():
     html = alert.alert_html(3)
     assert "const COUNT = 3;" in html
     assert f"setInterval(S.tick, {alert.BEEP_EVERY_MS})" in html
     assert "S.ctx.resume()" in html          # sound starts only after a click
-    assert "createDynamicsCompressor" in html and "sawtooth" in html
+    assert "[880, 660, 880, 660]" in html    # the original two-tone beep
+    assert "createDynamicsCompressor" not in html and "sawtooth" not in html
     assert "__COUNT__" not in html and "__EVERY__" not in html
 
 
