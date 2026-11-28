@@ -114,25 +114,37 @@ def _item_view(api) -> None:
         st.caption(f"{ms.category_emoji(item['category'])} {item['category']} | البيع: "
                    f"{'بالوزن' if item['sold_by'] == 'weight' else 'بالقطعة'}"
                    + (f" ({item['unit_label']})" if item.get("unit_label") else ""))
-        st.write("✅ متاح" if item["is_available"] else "⛔ نفد")
-        if st.button("نفد" if item["is_available"] else "رجّعه متاح",
-                     key=f"avail-{item['id']}"):
-            api.set_availability(item["id"], not item["is_available"])
+        if item.get("aliases"):
+            st.caption("أسماء تانية: " + "، ".join(a["alias"] for a in item["aliases"]))
+
+    with st.container(border=True):
+        st.markdown("### 💰 السعر")
+        for v in item["variants"]:
+            price = f"{v['price']} جنيه" if v["price"] is not None else "السعر عند الكاشير"
+            st.write(f"- {v['name']}: {price}" + (" (الأساسي)" if v["is_default"] else ""))
+        with st.form(f"price-form-{item['id']}", border=False):
+            new_price = st.text_input("السعر الجديد للأساسي (بالجنيه)")
+            if st.form_submit_button("💾 حفظ السعر") and new_price:
+                default = next(v for v in item["variants"] if v["is_default"])
+                api.update_variant(item["id"], default["id"], price=new_price)
+                st.rerun()
+
+    with st.container(border=True):
+        st.markdown("### 📦 التوفر")
+        available = st.toggle("الصنف متاح للطلب", value=item["is_available"],
+                              key=f"avail-{item['id']}-{item['is_available']}")
+        st.caption("لو قفلته، الصنف مش بيظهر للعملاء في البوت. بيتحفظ على طول أول ما تغيّر المفتاح.")
+        if available != item["is_available"]:
+            api.set_availability(item["id"], available)
             st.rerun()
-    st.markdown("**الأسعار**")
-    for v in item["variants"]:
-        price = f"{v['price']} جنيه" if v["price"] is not None else "السعر عند الكاشير"
-        st.write(f"- {v['name']}: {price}" + (" (الأساسي)" if v["is_default"] else ""))
-    if item.get("aliases"):
-        st.caption("أسماء تانية: " + "، ".join(a["alias"] for a in item["aliases"]))
-    c1, c2 = st.columns(2)
-    new_price = c1.text_input("سعر جديد للأساسي", key=f"price-{item['id']}")
-    if c1.button("حفظ السعر", key=f"save-{item['id']}") and new_price:
-        default = next(v for v in item["variants"] if v["is_default"])
-        api.update_variant(item["id"], default["id"], price=new_price)
-        st.rerun()
-    st.markdown("**الشكل في اللوحة**")
-    with st.form(f"look-{item['id']}"):
+
+    with st.container(border=True):
+        st.markdown("### 🎨 الشكل في اللوحة")
+        _look_form(api, item)
+
+
+def _look_form(api, item) -> None:
+    with st.form(f"look-{item['id']}", border=False):
         emoji = st.text_input("إيموجي الصنف (فاضي = إيموجي الفئة)", value=item.get("emoji") or "",
                               max_chars=8)
         photo = st.text_input("رابط صورة (https://...)", value=item.get("photo_url") or "")
